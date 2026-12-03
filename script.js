@@ -187,29 +187,134 @@ function setupRegisterPage() {
 }
 
 // ---------- FORGOT PASSWORD PAGE ----------
+// Step 1: email -> the server emails a 6-digit code
+// Step 2: type the code -> the server checks it
+// Step 3: choose a new password
+async function callApi(url, data) {
+  let response;
+  try {
+    response = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+  } catch (e) {
+    if (location.protocol === 'file:') {
+      return { ok: false, error: 'The email service is not available when the page is opened as a file. Run npm start and open http://localhost:3000 (see README).' };
+    }
+    return { ok: false, error: 'Cannot reach the server. Check your internet connection.' };
+  }
+  let body = null;
+  try { body = await response.json(); } catch (e) { /* not JSON */ }
+  if (!body) {
+    return { ok: false, error: 'The email service is not available here. If you opened the page as a file, run npm start and open http://localhost:3000 (see README).' };
+  }
+  return response.ok ? body : { ok: false, error: body.error || 'Something went wrong. Please try again.' };
+}
+
+function maskEmail(email) {
+  const [name, domain] = email.split('@');
+  return name.slice(0, 1) + '***@' + domain;
+}
+
 function setupForgotPage() {
   const emailForm = $('emailForm');
+  const codeForm = $('codeForm');
   const resetForm = $('resetForm');
-  let verifiedEmail = '';
+  const resend = $('resendButton');
+  let email = '';        // the email that got a code
+  let token = '';        // signed token from the server
+  let timer = null;
 
-  // step 1: check that the email is registered
-  emailForm.addEventListener('submit', (event) => {
+  function showStep(n) {
+    emailForm.classList.toggle('hidden', n !== 1);
+    codeForm.classList.toggle('hidden', n !== 2);
+    resetForm.classList.toggle('hidden', n !== 3);
+    $('stepText').textContent = ['', 'Step 1 of 3: we will email you a code', 'Step 2 of 3: type the code from your email', 'Step 3 of 3: choose a new password'][n];
+  }
+
+  // the Resend button waits 60 seconds after each email
+  function startResendWait() {
+    clearInterval(timer);
+    let left = 60;
+    resend.disabled = true;
+    resend.textContent = 'Resend code (' + left + ')';
+    timer = setInterval(() => {
+      left -= 1;
+      if (left <= 0) {
+        clearInterval(timer);
+        resend.disabled = false;
+        resend.textContent = 'Resend code';
+      } else {
+        resend.textContent = 'Resend code (' + left + ')';
+      }
+    }, 1000);
+  }
+
+  // ask the server to email a code; returns true when it was sent
+  async function sendCode(button) {
+    button.disabled = true;
+    const result = await callApi('/api/send-code', { email });
+    button.disabled = false;
+    if (!result.ok) {
+      showMessage('error', result.error);
+      return false;
+    }
+    token = result.token;
+    showMessage('success', 'We sent a 6-digit code to ' + maskEmail(email) + '. It is valid for ' + result.minutes + ' minutes. Check your Inbox and Spam folder.');
+    startResendWait();
+    return true;
+  }
+
+  // step 1
+  emailForm.addEventListener('submit', async (event) => {
     event.preventDefault();
     hideMessage();
     setFieldError('email', '');
-    const email = $('email').value.trim();
-    if (!email) return setFieldError('email', 'Please type your email address.');
-    const user = Auth.findByEmail(email);
-    if (!user) return setFieldError('email', 'We could not find that email address.');
+    const typed = $('email').value.trim();
+    if (!typed) return setFieldError('email', 'Please type your email address.');
+    if (!Auth.findByEmail(typed)) return setFieldError('email', 'We could not find that email address.');
 
-    verifiedEmail = email;
-    emailForm.classList.add('hidden');
-    resetForm.classList.remove('hidden');
-    $('resetFor').textContent = 'Choose a new password for ' + user.email;
+    email = typed.toLowerCase();
+    if (await sendCode($('sendButton'))) {
+      showStep(2);
+      $('code').value = '';
+      $('code').focus();
+    }
+  });
+
+  // resend
+  resend.addEventListener('click', async () => {
+    hideMessage();
+    setFieldError('code', '');
+    await sendCode(resend);
+  });
+
+  // use another email
+  $('otherEmail').addEventListener('click', () => {
+    clearInterval(timer);
+    token = '';
+    hideMessage();
+    showStep(1);
+    $('email').focus();
+  });
+
+  // step 2
+  codeForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    hideMessage();
+    setFieldError('code', '');
+    const code = $('code').value.trim();
+    if (!/^\d{6}$/.test(code)) return setFieldError('code', 'The code has 6 digits.');
+
+    $('verifyButton').disabled = true;
+    const result = await callApi('/api/verify-code', { email, code, token });
+    $('verifyButton').disabled = false;
+    if (!result.ok) return setFieldError('code', result.error);
+
+    clearInterval(timer);
+    showMessage('success', 'Code accepted. Now choose a new password.');
+    showStep(3);
     $('newPassword').focus();
   });
 
-  // step 2: save the new password
+  // step 3
   resetForm.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (!checkCrypto()) return;
@@ -220,7 +325,7 @@ function setupForgotPage() {
     if (problem) return setFieldError('newPassword', problem);
     if ($('newPassword').value !== $('confirm').value) return setFieldError('confirm', 'Passwords do not match.');
 
-    const result = await Auth.resetPassword(verifiedEmail, $('newPassword').value, $('confirm').value);
+    const result = await Auth.resetPassword(email, $('newPassword').value, $('confirm').value);
     if (!result.ok) return showMessage('error', result.message);
 
     resetForm.classList.add('hidden');

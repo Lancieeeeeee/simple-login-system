@@ -204,3 +204,15 @@ body.guard { visibility: hidden; }   /* hidden until the login check passes */
   .profile dd { margin-bottom: 8px; }
   .links { flex-direction: column; align-items: center; }
 }
+
+/* small text buttons (resend code, use another email) */
+.linkbtn {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--primary);
+  cursor: pointer;
+}
+.linkbtn:hover:not(:disabled) { text-decoration: underline; }
+.linkbtn:disabled { color: var(--muted); cursor: not-allowed; }
