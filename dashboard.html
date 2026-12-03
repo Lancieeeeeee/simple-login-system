@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard - Simple Login System</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<!-- "guard" hides the page until script.js confirms that someone is logged in -->
+<body data-page="dashboard" class="guard">
+  <div class="wide">
+    <header class="topbar">
+      <h1>Dashboard</h1>
+      <button type="button" id="logoutButton" class="btn small danger">Logout</button>
+    </header>
+
+    <div id="toast" class="toast hidden" role="status"></div>
+
+    <section class="card full">
+      <h2>Welcome, <span id="welcomeName"></span>!</h2>
+
+      <!-- login status indicator -->
+      <div class="status" id="status">
+        <span class="dot"></span>
+        <div>
+          <strong>You are currently logged in.</strong>
+          <div class="small-text" id="loginTime"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="grid">
+      <section class="card full">
+        <h2>Your profile</h2>
+        <dl class="profile">
+          <dt>Full name</dt><dd id="pFullName"></dd>
+          <dt>Username</dt><dd id="pUsername"></dd>
+          <dt>Email</dt><dd id="pEmail"></dd>
+          <dt>Member since</dt><dd id="pSince"></dd>
+        </dl>
+      </section>
+
+      <section class="card full">
+        <h2>Change password</h2>
+        <div id="message" class="alert hidden" role="alert"></div>
+        <form id="changeForm" novalidate>
+          <div class="field">
+            <label for="current">Current Password</label>
+            <div class="password-row">
+              <input type="password" id="current" autocomplete="current-password">
+              <button type="button" class="toggle" data-toggle="current" aria-label="Show password">Show</button>
+            </div>
+            <small class="error" id="current-error"></small>
+          </div>
+          <div class="field">
+            <label for="newPassword">New Password</label>
+            <div class="password-row">
+              <input type="password" id="newPassword" autocomplete="new-password" placeholder="At least 8 characters">
+              <button type="button" class="toggle" data-toggle="newPassword" aria-label="Show password">Show</button>
+            </div>
+            <small class="error" id="newPassword-error"></small>
+          </div>
+          <div class="field">
+            <label for="confirm">Confirm New Password</label>
+            <div class="password-row">
+              <input type="password" id="confirm" autocomplete="new-password">
+              <button type="button" class="toggle" data-toggle="confirm" aria-label="Show password">Show</button>
+            </div>
+            <small class="error" id="confirm-error"></small>
+          </div>
+          <button type="submit" class="btn">Change password</button>
+        </form>
+      </section>
+    </div>
+
+    <p class="note">Demo only: this page is checked by JavaScript in the browser. A real system must also check on the server.</p>
+  </div>
+
+  <script src="auth.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>

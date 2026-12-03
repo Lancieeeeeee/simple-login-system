@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Log in - Simple Login System</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-page="login">
+  <main class="card">
+    <h1>Welcome back</h1>
+    <p class="subtitle">Log in to your account</p>
+
+    <!-- messages (error, warning, success) appear here -->
+    <div id="message" class="alert hidden" role="alert"></div>
+
+    <form id="loginForm" novalidate>
+      <div class="field">
+        <label for="identifier">Username or Email</label>
+        <input type="text" id="identifier" autocomplete="username" placeholder="Type your username or email">
+      </div>
+
+      <div class="field">
+        <label for="password">Password</label>
+        <div class="password-row">
+          <input type="password" id="password" autocomplete="current-password" placeholder="Type your password">
+          <button type="button" class="toggle" data-toggle="password" aria-label="Show password">Show</button>
+        </div>
+      </div>
+
+      <button type="submit" id="loginButton" class="btn">Log in</button>
+    </form>
+
+    <div class="links">
+      <a href="forgot-password.html">Forgot Password?</a>
+      <a href="register.html">Create Account</a>
+    </div>
+
+    <p class="note">Demo only: accounts are saved in this browser, not on a server.</p>
+  </main>
+
+  <script src="auth.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
